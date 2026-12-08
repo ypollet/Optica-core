@@ -34,7 +34,7 @@ from optica_core import Dataset, acquisition, create_app, image, project
 
 
 class RotationDataset(Dataset):
-    manifest = "rotation.json"
+    manifest = "polar.json"
     viewer = "polaroptica"   # load() refuses a manifest of another viewer or an old one
 
     def images(self, id):

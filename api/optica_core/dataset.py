@@ -18,7 +18,7 @@ class ManifestError(ValueError):
 class Dataset:
     """What an app has to describe about its data folder.
 
-    Each object lives in `<data_folder>/<id>/` with a JSON manifest (`stack.json`, `rotation.json`,
+    Each object lives in `<data_folder>/<id>/` with a JSON manifest (`stack.json`, `polar.json`,
     `depth.json`...) in the format of core/MANIFEST.md. Subclasses set `manifest` and `viewer` and
     implement `images` and, if the app supports it, `position`.
     """
