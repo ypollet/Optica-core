@@ -115,13 +115,13 @@ Type-check and tests: `cd frontend && npm install && npm run type-check && npm t
 
 A `Project` (an object) has one or many `Acquisition`s. An acquisition holds the images taken together, in order (`images`, may be empty) and the images on their own (`standaloneImages`), plus its viewer state: `camera`, the shown image (`index` in the group or a `standalone` name) and a default `size` (an image with its own `size` overrides it).
 
-| App | Acquisitions | `images` | `standaloneImages` |
-| --- | --- | --- | --- |
-| stack | 1 | the stack, by slice | the stacked results |
-| polar | 1 | the rotation, by angle | — |
-| spectral | one per view | images ordered by the wavelength of the light | specific images (like "White" or "VIL") |
-| sphaer | 1 | the sphere of views | — |
-| depth | one per depth image (each its own coordinate space) | — | the depth image, with its `size` |
+| App       | Acquisitions        | `images`                                      | `standaloneImages`                      |
+| ---       | ---                 | ---                                           | ---                                     |
+| stack     | 1                   | the stack, by slice                           | the stacked results                     |
+| polar     | 1                   | the rotation, by angle                        | —                                       |
+| spectral  | one per view        | images ordered by the wavelength of the light | specific images (like "White" or "VIL") |
+| sphaer    | 1                   | the sphere of views                           | —                                       |
+| depth     | one per depth image | —                                             | the depth image, with its `size`        |
 
 ```ts
 const project = await repository.getImages(objectPath)   // ProjectRepository
