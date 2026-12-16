@@ -112,6 +112,11 @@ function onEndDrag(evt: any) {
         </div>
       </div>
     </div>
+    <div class="flex row justify-between">
+      <slot name="values" />
+      <SelectScale v-if="selected || scaleSelect" v-model="annotations.scale" :units="units" />
+      <div v-else />
+    </div>
 
     <div v-if="selected && annotation.landmarks.length > 0" class="overflow-auto min-h-16 max-h-64 w-full border"
       :class="{ 'scroll-snap-type': scrollSnapType }">
@@ -136,11 +141,6 @@ function onEndDrag(evt: any) {
           </template>
         </LandmarkIteration>
       </template>
-    </div>
-    <div class="flex row justify-between">
-      <slot name="values" />
-      <SelectScale v-if="selected || scaleSelect" v-model="annotations.scale" :units="units" />
-      <div v-else />
     </div>
   </div>
 </template>

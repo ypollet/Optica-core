@@ -40,8 +40,7 @@ const props = withDefaults(defineProps<{
   boxes?: B[]
   // distance, polygon or box being drawn (one of the above), at most one at a time:
   // - distance: its last landmark is ringed, dragging the middle of one of its segments inserts a landmark there
-  // - polygon: its closing side is dashed, a right click on its first landmark or Enter/Escape finishes it,
-  //   dragging the middle of one of its sides inserts a landmark there
+  // - polygon: its closing side is dashed, dragging the middle of one of its sides inserts a landmark there
   // - box: once its first corner is placed, a dashed rectangle follows the mouse to show the box
   opened?: D | P | B | null
   // landmarks that can be dragged but are drawn by the `draw` hook
@@ -76,10 +75,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   // right click on the image, outside of any landmark
   place: [pos: Coordinates, event: MouseEvent]
-  // right click on a landmark (but the first one of the opened polygon)
+  // right click on a landmark
   remove: [landmark: L]
-  // the opened polygon is done: right click on its first landmark, Enter or Escape
-  finish: [polygon: P]
   // end of the drag of the middle of a side of the opened polygon (or a segment of the opened distance):
   // a new landmark at `pos` goes at `index` of its landmarks
   insert: [annotation: P | D, index: number, pos: Coordinates]
@@ -217,12 +214,10 @@ onMounted(() => {
   if (imageContainer.value) {
     resizeObserver.observe(imageContainer.value)
   }
-  window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
-  window.removeEventListener('keydown', onKeydown)
   if (landmarkDragged.value) {
     interaction.dragged = null
   }
@@ -474,10 +469,6 @@ function drawImage(c: HTMLCanvasElement) {
       drawRing(ctx, toCanvas(marker), radius, color)
     }
   }
-  // around the landmark a right click on finishes the polygon being drawn
-  if (openPolygon.value) {
-    ringLandmark(closingLandmark(), openPolygon.value.getColorHEX())
-  }
   // around the last landmark of the distance being drawn, the next one is linked to it
   if (openDistance.value && openDistance.value.show !== false) {
     const landmarks = openDistance.value.landmarks
@@ -594,15 +585,6 @@ function midpoints(): { annotation: P | D, index: number, pos: Coordinates }[] {
   return result
 }
 
-// first landmark of the polygon being drawn once it has an area, undefined otherwise
-function closingLandmark(): L | undefined {
-  const polygon = openPolygon.value
-  if (polygon == null || polygon.show === false || polygon.landmarks.length < 3) {
-    return undefined
-  }
-  return polygon.landmarks[0]
-}
-
 // last landmark under pos, extra landmarks included
 function hitLandmark(pos: Coordinates): L | null {
   let hit: L | null = null
@@ -662,9 +644,7 @@ function startDrag(event: MouseEvent) {
       return
     }
     const landmark = hitLandmark(pos)
-    if (landmark && landmark === closingLandmark()) {
-      emit('finish', openPolygon.value!)
-    } else if (landmark) {
+    if (landmark) {
       emit('remove', landmark)
     } else {
       emit('place', pos, event)
@@ -726,18 +706,6 @@ function onDoubleClick(event: MouseEvent) {
   if (landmark) {
     emit('activate', landmark)
   }
-}
-
-// Enter or Escape finishes the polygon being drawn, unless typing (a label in the sidebar)
-function onKeydown(event: KeyboardEvent) {
-  if (!props.editable || openPolygon.value == null || event.defaultPrevented || (event.key != 'Enter' && event.key != 'Escape')) {
-    return
-  }
-  const target = event.target as HTMLElement | null
-  if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
-    return
-  }
-  emit('finish', openPolygon.value)
 }
 
 function onContextMenu(event: MouseEvent) {

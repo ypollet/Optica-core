@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="P extends ListPolygon">
+import { PhWarning } from "@phosphor-icons/vue"
 import type { ScaleUnit } from "../../../lib/utils"
 import { AnnotationList } from "../annotation-list"
 import { Label } from "../label"
@@ -34,7 +35,10 @@ defineSlots<{
         </div>
         <div class="flex row space-x-1">
           <Label class="flex whitespace-nowrap w-auto items-center">Area :</Label>
-          <Label class="flex whitespace-nowrap w-auto items-center">{{ annotations.scaledArea(annotation) }} {{ annotations.scale }}²</Label>
+          <Label v-if="annotation.sidesCross()" class="flex w-auto items-center gap-1 text-red-600 dark:text-red-400" role="alert">
+            <PhWarning class="h-4 w-4 shrink-0" /> Sides cross: area not valid
+          </Label>
+          <Label v-else class="flex whitespace-nowrap w-auto items-center">{{ annotations.scaledArea(annotation) }} {{ annotations.scale }}²</Label>
         </div>
       </div>
     </template>

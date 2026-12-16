@@ -4,9 +4,11 @@ import type { ListLandmark } from "../landmark/types"
 
 // What the polygon lists need, the core Polygon fits
 export interface ListPolygon<L extends ListLandmark = ListLandmark> extends ListAnnotation<L> {
-  // in image units for a scale, undefined under three landmarks
+  // in image units for a scale, undefined under three landmarks (the area also when sides cross)
   perimeter(scale?: ScaleUnit): number | undefined
   area(scale?: ScaleUnit): number | undefined
+  // true if two sides cross: a warning is shown instead of the area
+  sidesCross(): boolean
 }
 
 // What the polygon lists need from the annotations, the core Annotations fits

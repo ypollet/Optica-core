@@ -314,6 +314,67 @@ describe("Polygon", () => {
     expect(tilted.area("mm")).toBeCloseTo(60)
   })
 
+  // corners at these pixels, in order
+  const through = (...points: [number, number][]) => new Polygon("p", points.map(([x, y], i) => corner("c" + i, x, y)))
+
+  it("has no area when its sides cross", () => {
+    const crossing = [
+      // two corners in the wrong order: equal halves, then unequal ones
+      through([0, 0], [4, 0], [0, 4], [4, 4]),
+      through([0, 0], [4, 0], [1, 4], [3, 4]),
+      // a corner inside then one outside, through the first side
+      through([0, 0], [4, 0], [4, 4], [0, 4], [3, 1], [2, -1]),
+      // the closing side crosses another one
+      through([0, 0], [0, 4], [4, 0], [4, 4]),
+      // exactly at a landmark: on one of the sides, then on both
+      through([0, 0], [4, 0], [2, 2], [0, 4], [4, 4]),
+      through([0, 0], [4, 0], [2, 2], [0, 4], [4, 4], [2, 2]),
+      // along a side: the sides share [1, 2] - [3, 2] and leave it on the other side
+      through([0, 0], [1, 2], [3, 2], [4, 4], [4, 2], [3, 2], [1, 2], [0, 4]),
+      // around the same square twice
+      through([0, 0], [4, 0], [4, 4], [0, 4], [0, 0], [4, 0], [4, 4], [0, 4]),
+    ]
+    crossing.forEach((polygon) => {
+      expect(polygon.sidesCross()).toBe(true)
+      expect([polygon.area("px"), polygon.area("mm")]).toEqual([undefined, undefined])
+      expect(polygon.perimeter("px")).toBeGreaterThan(0)
+    })
+  })
+
+  it("keeps its area with a corner inside, on a side or placed twice", () => {
+    const valid: [Polygon, number][] = [
+      [through([0, 0], [4, 0], [4, 4], [0, 4], [2, 2]), 12],
+      [through([0, 0], [2, 0], [4, 0], [4, 4], [0, 4]), 16],
+      [through([0, 0], [4, 0], [4, 0], [4, 4], [0, 4]), 16],
+      // the corner inside touches the opposite side
+      [through([0, 0], [4, 0], [4, 4], [0, 4], [4, 2]), 8],
+      // two triangles touching at a landmark, without crossing
+      [through([0, 0], [2, 2], [4, 0], [4, 4], [2, 2], [0, 4]), 8],
+      // a landmark on another side, with coordinates that get rounded
+      [through([0, 0.3], [0.2, 0.3], [0.2, 0.1], [0.3, 0.2], [0.3, 0], [0, 0.3]), 0.025],
+      // a hole, its link to the outside followed both ways
+      [through([0, 0], [4, 0], [4, 4], [0, 4], [0, 0], [1, 1], [1, 3], [3, 3], [3, 1], [1, 1]), 12],
+    ]
+    valid.forEach(([polygon, area]) => {
+      expect(polygon.sidesCross()).toBe(false)
+      expect(polygon.area("px")).toBeCloseTo(area)
+    })
+  })
+
+  it("saves no area when its sides cross, and gets it back once they don't", () => {
+    const annotations = new Annotations()
+    annotations.polygons.push(through([0, 0], [4, 0], [0, 4], [4, 4]))
+    const saved = JSON.parse(JSON.stringify(annotations.toJSON()))
+    expect(saved.polygons[0].area).toBeNull()
+    const other = new Annotations()
+    other.merge(saved)
+    expect(other.polygons[0].landmarks.length).toBe(4)
+    const [, , third, fourth] = other.polygons[0].landmarks
+    third.setPose(image("i0"), { x: 4, y: 4 })
+    fourth.setPose(image("i0"), { x: 0, y: 4 })
+    expect(other.toJSON().polygons[0].area).toBe(16)
+  })
+
   it("scales the area with the square of the calibration", () => {
     const annotations = new Annotations()
     annotations.adjustFactor = 2
@@ -323,11 +384,11 @@ describe("Polygon", () => {
     expect([annotations.scaledPerimeter(rectangle()), annotations.scaledArea(rectangle())]).toEqual([14, 12])
   })
 
-  it("is drawn, finished, found, saved and restored like a distance", () => {
+  it("is drawn, deselected, found, saved and restored like a distance", () => {
     const annotations = new Annotations()
     annotations.newPolygon().landmarks.push(...rectangle().landmarks)
     expect([annotations.selectedPolygon?.label, annotations.selectedPolygonIndex]).toEqual(["Polygon 1", 0])
-    annotations.finishPolygon()
+    annotations.selectedPolygonIndex = -1
     expect(annotations.selectedPolygon).toBeNull()
     annotations.showInSidebar(annotations.polygons[0].landmarks[2])
     expect([annotations.tab, annotations.selectedPolygonIndex]).toEqual(["polygons", 0])
@@ -366,13 +427,13 @@ describe("BoundingBox", () => {
     expect(new BoundingBox("b", [corner("a", 4, 2)]).area("px")).toBeUndefined()
   })
 
-  it("is deselected with its second corner, so the next one starts a new box", () => {
+  it("stays selected with its second corner, and the next one starts a new box", () => {
     const annotations = new Annotations()
     const first = annotations.openBox()
     annotations.addCorner(first, corner("a", 1, 2))
     expect(annotations.openBox()).toBe(first)
     annotations.addCorner(first, corner("b", 4, 6))
-    expect([annotations.selectedBoxIndex, first.isComplete()]).toEqual([-1, true])
+    expect([annotations.selectedBoxIndex, first.isComplete()]).toEqual([0, true])
     // a third corner never goes to a complete box
     annotations.addCorner(first, corner("c", 0, 0))
     expect(first.landmarks.length).toBe(2)
@@ -424,7 +485,7 @@ describe("BoundingBox images", () => {
     annotations.addCorner(box, on("b", "i1"))
     expect([box.landmarks.length, annotations.selectedBoxIndex]).toEqual([1, 0])
     annotations.addCorner(box, on("c", "i0"))
-    expect([box.landmarks.length, annotations.selectedBoxIndex]).toEqual([2, -1])
+    expect([box.landmarks.length, annotations.selectedBoxIndex]).toEqual([2, 0])
   })
 })
 

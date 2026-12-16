@@ -15,10 +15,11 @@ export type DistanceAnnotationObject = DistanceObject & {
     distance: number
 }
 
-// Saved form of a polygon of the annotations: with its perimeter and area shown in the scale of the annotations (not read back)
+// Saved form of a polygon of the annotations: with its perimeter and area shown in the scale of the annotations (not read back).
+// The area is null when sides of the polygon cross
 export type PolygonAnnotationObject = PolygonObject & {
     perimeter: number
-    area: number
+    area: number | null
 }
 
 // Saved form of a bounding box of the annotations: with its sizes shown in the scale of the annotations (not read back)
@@ -265,11 +266,6 @@ export class Annotations implements AnnotationsSet {
         return this.polygons[index]!
     }
 
-    // the selected polygon is done: the next landmark starts a new one
-    finishPolygon() {
-        this.selectedPolygonIndex = -1
-    }
-
     polygonOf(landmark: Landmark | string): Polygon | undefined {
         return this.polygons.find((polygon) => polygon.in(landmark))
     }
@@ -287,15 +283,12 @@ export class Annotations implements AnnotationsSet {
     }
 
     // Adds a corner to the box, ignored if it is on another image than the first one (see accepts).
-    // With its two corners the box is done and deselected: the next corner starts a new box
+    // With its two corners the box is done but stays selected, to show its measures: the next corner starts a new box (see openBox)
     addCorner(box: BoundingBox, landmark: Landmark) {
         if (box.isComplete() || !this.accepts(box, landmark.pose.image)) {
             return
         }
         box.landmarks.push(landmark)
-        if (box.isComplete() && this.boxes.indexOf(box) == this.selectedBoxIndex) {
-            this.selectedBoxIndex = -1
-        }
     }
 
     boxOf(landmark: Landmark | string): BoundingBox | undefined {
@@ -436,7 +429,7 @@ export class Annotations implements AnnotationsSet {
                 ...polygon.toJSON(),
                 landmarks: landmarks(polygon),
                 perimeter: this.scaledPerimeter(polygon),
-                area: this.scaledArea(polygon),
+                area: polygon.sidesCross() ? null : this.scaledArea(polygon),
             })),
             boxes: this.boxes.map((box) => ({
                 ...box.toJSON(),

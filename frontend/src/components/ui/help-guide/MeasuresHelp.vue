@@ -31,7 +31,8 @@ const measures = computed(() => hasMeasures(props.types))
       <strong>Distance</strong>: the straight distance between the landmarks, added up along the path
     </li>
     <slot name="distance" />
-    <li v-if="has('polygons')"><strong>Perimeter</strong> and <strong>Area</strong>: of the closed polygon</li>
+    <li v-if="has('polygons')"><strong>Perimeter</strong> and <strong>Area</strong>: of the closed polygon. Its
+      sides can't cross: a warning is shown instead of the area, move the landmarks or place them in order around the shape</li>
     <li v-if="has('boxes')"><strong>Size</strong> and <strong>Area</strong>: width × height of the box</li>
     <slot />
     <li v-if="measures">Values are shown in the unit chosen in the scale selector (m, cm, mm, µm...)</li>

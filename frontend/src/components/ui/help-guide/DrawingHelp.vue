@@ -35,9 +35,7 @@ const insert = computed(() => has("distances") || has("polygons"))
     <li v-if="has('landmarks')"><strong>Landmarks</strong>: single points placed on the image</li>
     <li v-if="has('distances')"><strong>Distances</strong>: a path made of several landmarks</li>
     <li v-if="has('polygons')">
-      <strong>Polygons</strong>: a closed shape made of several landmarks, closed with a right click on its first
-      landmark (or <kbd class="rounded border px-1 text-xs">Enter</kbd> /
-      <kbd class="rounded border px-1 text-xs">Esc</kbd>)
+      <strong>Polygons</strong>: a closed shape made of several landmarks
     </li>
     <li v-if="has('boxes')">
       <strong>Boxes</strong>: a rectangle given by two opposite corners, the next corner starts a new box
